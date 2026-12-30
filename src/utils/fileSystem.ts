@@ -4,6 +4,7 @@ export interface FileEntry {
   children?: FileEntry[];
   handle?: FileSystemFileHandle | FileSystemDirectoryHandle;
   file?: File;
+  remote?: { readText: () => Promise<string> };
   path: string;
 }
 
@@ -104,6 +105,7 @@ export async function getFilesFromDirectory(
 }
 
 export async function readFileContent(fileEntry: FileEntry): Promise<string> {
+  if (fileEntry.remote && fileEntry.kind === 'file') return fileEntry.remote.readText();
   if (fileEntry.handle && fileEntry.kind === 'file') {
     const file = await (fileEntry.handle as FileSystemFileHandle).getFile();
     return await file.text();

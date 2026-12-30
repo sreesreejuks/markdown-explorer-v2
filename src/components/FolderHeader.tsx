@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Folder, Eye, EyeOff, File, Search } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import HelpModal from './HelpModal';
+import GitHubImportDialog from './GitHubImportDialog';
 import { pickFile } from '@/utils/fileSystem';
 import { Link } from 'react-router-dom';
 
@@ -15,6 +16,10 @@ interface FolderHeaderProps {
   isSearchVisible: boolean;
   canSearchFolder: boolean;
   onToggleSearch: () => void;
+  onOpenGitHub: (url: string, ref: string) => Promise<void>;
+  isGitHub?: boolean;
+  onDisconnect?: () => void;
+  isOpeningGitHub?: boolean;
 }
 
 const FolderHeader: React.FC<FolderHeaderProps> = ({
@@ -26,6 +31,7 @@ const FolderHeader: React.FC<FolderHeaderProps> = ({
   isSearchVisible,
   canSearchFolder,
   onToggleSearch,
+  onOpenGitHub, isGitHub, onDisconnect, isOpeningGitHub,
 }) => {
   const { toast } = useToast();
 
@@ -64,7 +70,7 @@ const FolderHeader: React.FC<FolderHeaderProps> = ({
             size="icon"
             onClick={onToggleSearch}
             disabled={!canSearchFolder}
-            title={canSearchFolder ? "Search in folder" : "Select a folder to search its files"}
+            title={canSearchFolder ? "Search in folder" : isGitHub ? "Repository-wide search will be added later" : "Select a folder to search its files"}
             aria-label="Search in folder"
           >
             <Search className="h-5 w-5" />
@@ -73,6 +79,7 @@ const FolderHeader: React.FC<FolderHeaderProps> = ({
             variant="outline" 
             className="gap-2" 
             onClick={handleSelectFolder}
+            disabled={isOpeningGitHub}
           >
             <Folder className="h-4 w-4 text-explorer-icon" />
             {folderName ? (
@@ -86,14 +93,17 @@ const FolderHeader: React.FC<FolderHeaderProps> = ({
             variant="outline" 
             className="gap-2" 
             onClick={handleSelectFile}
+            disabled={isOpeningGitHub}
           >
             <File className="h-4 w-4" />
             <span className="hidden sm:inline">Select File</span>
           </Button>
+          <GitHubImportDialog onOpen={onOpenGitHub} disabled={isOpeningGitHub} />
+          {isGitHub && <Button variant="ghost" size="sm" onClick={onDisconnect} disabled={isOpeningGitHub}>Close repo</Button>}
         </div>
       </div>
 
-      <Link to="/" className="absolute left-1/2 transform -translate-x-1/2">
+      <Link to="/" className="hidden lg:block px-3">
         <h1 className="text-xl font-medium flex items-center">
           <span className="text-gray-400">Markdown</span>
           <span className="text-black ml-1">Explorer</span>

@@ -6,6 +6,8 @@ import MarkdownEditor from './MarkdownEditor';
 interface FileViewerProps {
   file: FileEntry | null;
   searchQuery?: string;
+  fragment?: string;
+  resolveLink?: (href: string) => (() => void) | undefined;
   searchLine?: number;
   searchMatchIndex?: number;
 }
@@ -13,6 +15,7 @@ interface FileViewerProps {
 const FileViewer: React.FC<FileViewerProps> = ({
   file,
   searchQuery = '',
+  fragment, resolveLink,
   searchLine,
   searchMatchIndex = 0,
 }) => {
@@ -23,8 +26,9 @@ const FileViewer: React.FC<FileViewerProps> = ({
   const isMarkdown = /\.(md|markdown)$/i.test(file?.name ?? '');
 
   useEffect(() => {
+    let cancelled = false;
     async function loadFileContent() {
-      if (!file || file.kind !== 'file' || (!file.handle && !file.file)) {
+      if (!file || file.kind !== 'file' || (!file.handle && !file.file && !file.remote)) {
         setContent(null);
         setError(null);
         return;
@@ -42,16 +46,16 @@ const FileViewer: React.FC<FileViewerProps> = ({
         }
 
         const text = await readFileContent(file);
-        setContent(text);
+        if (!cancelled) setContent(text);
       } catch (err) {
-        console.error('Error loading file:', err);
-        setError('Failed to load file content.');
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load file content.');
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
     loadFileContent();
+    return () => { cancelled = true; };
   }, [file]);
 
   useEffect(() => {
@@ -92,6 +96,9 @@ const FileViewer: React.FC<FileViewerProps> = ({
         initialContent={content || ''}
         fileHandle={file.handle?.kind === 'file' ? file.handle : undefined}
         fileName={file.name}
+        readOnly={Boolean(file.remote)}
+        fragment={fragment}
+        resolveLink={resolveLink}
         searchQuery={searchQuery}
         searchMatchIndex={searchMatchIndex}
       />

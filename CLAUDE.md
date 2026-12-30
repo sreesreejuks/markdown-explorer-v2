@@ -4,7 +4,7 @@ Guidance for AI assistants working on **Markdown Explorer v2**.
 
 ## Project summary
 
-Client-side markdown and text file explorer. Users pick a local folder or file; the app renders a tree view and previews content. **No backend.** Files never leave the user's machine unless they explicitly save/download.
+Client-side markdown and text file explorer. Users pick a local folder or file; the app renders a tree view and previews content. **No backend.** Local document operations remain in the browser. The public GitHub provider fetches read-only Markdown directly from GitHub without credentials.
 
 Authors: Lovable and Sreeju.
 
@@ -75,7 +75,7 @@ Key helpers in `src/utils/fileSystem.ts`:
 - `pickFolderWithAccess()` — FSA first, then `pickFolder()` fallback
 - `pickFile()` — FSA first, then `<input type="file">` fallback
 
-Do not add server upload endpoints. The app is intentionally browser-only.
+Do not add server upload endpoints. The app is intentionally browser-only. Public GitHub imports use anonymous HTTPS GET requests to the fixed api.github.com origin and an immutable commit snapshot. Do not persist document contents or add private repository authentication without a separate design review.
 
 ## Deployment
 

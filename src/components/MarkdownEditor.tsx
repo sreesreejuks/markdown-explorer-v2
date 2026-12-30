@@ -26,6 +26,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 interface MarkdownEditorProps {
   initialContent?: string;
+  readOnly?: boolean;
+  fragment?: string;
+  resolveLink?: (href: string) => (() => void) | undefined;
   fileHandle?: FileSystemFileHandle;
   fileName?: string;
   searchQuery?: string;
@@ -144,6 +147,7 @@ const TableDialog: React.FC<TableDialogProps> = ({ onInsert }) => {
 
 const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   initialContent = '',
+  readOnly = false, fragment, resolveLink,
   fileHandle: initialFileHandle,
   fileName: initialFileName = 'untitled.md',
   searchQuery = '',
@@ -164,6 +168,14 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       highlightTextMatches(previewRef.current, searchQuery, searchMatchIndex);
     }
   }, [content, searchMatchIndex, searchQuery, viewMode]);
+
+  useEffect(() => {
+    if (!fragment || !previewRef.current) return;
+    try {
+      const id = decodeURIComponent(fragment).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+      document.getElementById(id)?.scrollIntoView({ block: "start" });
+    } catch { /* Invalid fragment. */ }
+  }, [fragment, content, viewMode]);
 
   const handleContentChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setContent(e.target.value);
@@ -433,13 +445,13 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
 
   useEffect(() => {
     const textarea = textareaRef.current;
-    if (!textarea) return;
+    if (!textarea || readOnly) return;
 
     textarea.addEventListener('paste', handlePaste);
     return () => {
       textarea.removeEventListener('paste', handlePaste);
     };
-  }, [handlePaste]);
+  }, [handlePaste, readOnly]);
 
   const CodeBlock = ({ inline, className, children }: CodeProps) => {
     const match = /language-(\w+)/.exec(className || '');
@@ -516,7 +528,7 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   };
 
   const renderToolbar = () => {
-    if (viewMode === 'preview') return null;
+    if (readOnly || viewMode === 'preview') return null;
 
     return (
       <div className="flex items-center space-x-2">
@@ -641,7 +653,7 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
     <div className="h-full flex flex-col" role="application" aria-label="Markdown Editor">
       {/* Toolbar */}
       <div className="flex items-center justify-between p-2 border-b" role="toolbar" aria-label="Editor Toolbar">
-        {viewMode !== 'preview' && (
+        {!readOnly && viewMode !== 'preview' && (
           <div className="flex items-center space-x-2">
             <TooltipProvider>
               <Tooltip>
@@ -701,11 +713,11 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
             >
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <ToggleGroupItem value="edit" aria-label="Edit mode">
+                  <ToggleGroupItem value="edit" aria-label={readOnly ? "Source mode" : "Edit mode"}>
                     <FileText className="h-4 w-4" />
                   </ToggleGroupItem>
                 </TooltipTrigger>
-                <TooltipContent>Edit Mode</TooltipContent>
+                <TooltipContent>{readOnly ? "View Source" : "Edit Mode"}</TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -724,7 +736,7 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                 <TooltipContent>Preview Mode</TooltipContent>
               </Tooltip>
             </ToggleGroup>
-            {viewMode !== 'preview' && (
+            {!readOnly && viewMode !== 'preview' && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -763,7 +775,8 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
             <textarea
               ref={textareaRef}
               value={content}
-              onChange={handleContentChange}
+              onChange={readOnly ? undefined : handleContentChange}
+              readOnly={readOnly}
               className="w-full h-full p-4 font-mono text-sm border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-primary"
               placeholder="Write your markdown here..."
               aria-label="Markdown input"
@@ -941,6 +954,8 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                         </a>
                       );
                     }
+                    const navigate = href && resolveLink?.(href);
+                    if (navigate) return <button type="button" className="text-primary underline text-left" onClick={navigate}>{children}</button>;
                     const safeHref = safeMarkdownLink(href);
                     if (!safeHref) return <span title="Unsupported link">{children}</span>;
                     return (

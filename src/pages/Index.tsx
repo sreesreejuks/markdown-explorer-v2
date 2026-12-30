@@ -1,5 +1,6 @@
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { openPublicGitHubRepository, type GitHubWorkspace } from '@/providers/publicGitHub';
 import { FileEntry, pickFile, pickFolderWithAccess } from '@/utils/fileSystem';
 import FileExplorer from '@/components/FileExplorer';
 import FileViewer from '@/components/FileViewer';
@@ -17,6 +18,44 @@ const Index = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchTarget, setSearchTarget] = useState<{ path: string; line: number; matchIndex: number } | null>(null);
   const { toast } = useToast();
+  const [github, setGitHub] = useState<GitHubWorkspace | null>(null);
+  const [openingGitHub, setOpeningGitHub] = useState(false);
+  const [fragment, setFragment] = useState<string | undefined>();
+  const remoteController = useRef<AbortController | null>(null);
+
+  const closeGitHub = () => {
+    remoteController.current?.abort();
+    remoteController.current = null;
+    setGitHub(null);
+    setFiles([]);
+    setRootDir(null);
+    setSelectedFile(null);
+    setSearchQuery('');
+    setSearchTarget(null);
+    setIsSearchVisible(false);
+    setFragment(undefined);
+  };
+
+  const selectGitHub = async (url: string, ref: string) => {
+    setOpeningGitHub(true);
+    const controller = new AbortController();
+    try {
+      const workspace = await openPublicGitHubRepository(url, ref, controller.signal);
+      closeGitHub();
+      remoteController.current = controller;
+      setGitHub(workspace);
+      setFiles(workspace.entries);
+      setSelectedFile(workspace.initialFile);
+      setIsExplorerVisible(true);
+      toast({ title: 'Public repository opened', description: `${workspace.name} · ${workspace.ref}` });
+    } catch (error) {
+      controller.abort();
+      throw error;
+    } finally {
+      setOpeningGitHub(false);
+    }
+  };
+
 
   const selectFolder = async () => {
     try {
@@ -25,6 +64,7 @@ const Index = () => {
         return;
       }
 
+      closeGitHub();
       setRootDir({ name: result.name, handle: result.handle });
       setFiles(result.entries);
       setSelectedFile(null);
@@ -56,6 +96,7 @@ const Index = () => {
       if (file) {
         // When picking a single file, we don't have a directory structure
         // So we'll just display that single file
+        closeGitHub();
         setSelectedFile(file);
         setFiles([file]); // Add the file to the explorer list
         setRootDir(null); // Clear the root directory since we're not in a folder
@@ -112,8 +153,21 @@ const Index = () => {
         isSearchVisible={isSearchVisible}
         canSearchFolder={rootDir !== null}
         onToggleSearch={toggleSearch}
+        onOpenGitHub={selectGitHub}
+        isGitHub={Boolean(github)}
+        isOpeningGitHub={openingGitHub}
+        onDisconnect={closeGitHub}
       />
 
+      {github && (
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b text-xs text-muted-foreground">
+          <a href={github.repoUrl} target="_blank" rel="noopener noreferrer" className="font-medium underline">{github.name}</a>
+          <span>{github.ref} · {github.commit.slice(0, 7)}</span>
+          <span className="rounded bg-muted px-2 py-1">Public · Read-only</span>
+          <span>Markdown files only · Full-text repository search is not yet available</span>
+          {selectedFile && <a href={github.getFileUrl(selectedFile.path)} target="_blank" rel="noopener noreferrer" className="ml-auto underline">View on GitHub</a>}
+        </div>
+      )}
       <div className="flex flex-1 overflow-hidden">
         {isExplorerVisible && (
           <div className={`${isSearchVisible ? 'w-80' : 'w-64'} h-full shrink-0`}>
@@ -127,9 +181,11 @@ const Index = () => {
             ) : (
               <FileExplorer
                 files={files}
+                emptyMessage={github ? "No supported Markdown files found in this revision." : undefined}
                 selectedFile={selectedFile}
                 onSelectFile={(file) => {
                   setSelectedFile(file);
+                  setFragment(undefined);
                   setSearchTarget(null);
                 }}
               />
@@ -139,8 +195,13 @@ const Index = () => {
 
         <div className="flex-1 h-full overflow-hidden">
           <FileViewer
-            key={selectedFile?.path ?? 'no-file'}
+            key={`${github?.commit ?? 'local'}:${selectedFile?.path ?? 'no-file'}`}
             file={selectedFile}
+            fragment={fragment}
+            resolveLink={github && selectedFile ? href => {
+              const target = github.resolveLink(selectedFile.path, href);
+              return target ? () => { setSelectedFile(target.file); setFragment(target.fragment); } : undefined;
+            } : undefined}
             searchQuery={searchQuery}
             searchLine={isSearchTargetSelected ? searchTarget.line : undefined}
             searchMatchIndex={isSearchTargetSelected ? searchTarget.matchIndex : 0}

@@ -118,3 +118,14 @@ It is not supported in Firefox or Safari as of the time of writing.
 - Markdown HTML is ignored, external images are blocked by default, and unsafe links are disabled. Embedded raster images are supported.
 - Vercel and Docker production responses include security headers, including a restrictive Content Security Policy.
 - The Docker container serves static files only
+
+## Open a public GitHub repository
+
+1. Click **GitHub** in the toolbar.
+2. Paste a repository root URL (for example, `https://github.com/sreesreejuks/quickNotes`).
+3. Optionally enter a branch, tag or commit SHA, or leave blank for the default branch.
+4. Open the repository. The root README opens automatically when present; browse the file tree to open other Markdown documents.
+
+The workspace is read-only, bound to one commit, and uses anonymous GET requests directly to `api.github.com`. No credentials, backend or persistent document cache are used. Individual files are fetched on demand and cached in a bounded in-memory cache. Closing the repository or refreshing the page clears the workspace. Links to other imported Markdown documents resolve within the same commit. External images remain blocked.
+
+This first version imports regular non-hidden `.md` and `.markdown` files up to 1 MiB each, excludes Git LFS pointers, symlinks and submodules, and rejects truncated or very large trees. Only repository root URLs are supported; use the branch/tag field to choose another revision. The existing full-text search remains available for local folders. Repository-wide indexing/search and private GitHub access are deliberately deferred; anonymous API quotas make repeated remote searches unsuitable without a separate indexing strategy.

@@ -6,12 +6,14 @@ import { FileEntry } from '@/utils/fileSystem';
 interface FileExplorerProps {
   files: FileEntry[];
   selectedFile: FileEntry | null;
+  emptyMessage?: string;
   onSelectFile: (file: FileEntry) => void;
 }
 
 const FileExplorer: React.FC<FileExplorerProps> = ({
   files,
   selectedFile,
+  emptyMessage = "No files found. Select a folder to start.",
   onSelectFile
 }) => {
   // Track expanded directories
@@ -75,7 +77,7 @@ const FileExplorer: React.FC<FileExplorerProps> = ({
         {files.map(file => renderFileEntry(file))}
         {files.length === 0 && (
           <div className="p-4 text-muted-foreground italic text-center">
-            No files found. Select a folder to start.
+            {emptyMessage}
           </div>
         )}
       </div>
