@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FileEntry, readFileContent, isTextFile } from '@/utils/fileSystem';
 import { highlightTextMatches } from '@/utils/searchHighlight';
-import { useToast } from "@/components/ui/use-toast";
 import MarkdownEditor from './MarkdownEditor';
 
 interface FileViewerProps {
@@ -21,8 +20,7 @@ const FileViewer: React.FC<FileViewerProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const viewerRef = useRef<HTMLDivElement>(null);
-  const isMarkdown = file?.name.toLowerCase().endsWith('.md') || false;
-  const { toast } = useToast();
+  const isMarkdown = /\.(md|markdown)$/i.test(file?.name ?? '');
 
   useEffect(() => {
     async function loadFileContent() {
@@ -66,27 +64,6 @@ const FileViewer: React.FC<FileViewerProps> = ({
     }
   }, [content, error, isMarkdown, loading, searchLine, searchMatchIndex, searchQuery]);
 
-  const handleSave = async (newContent: string) => {
-    if (!file?.handle || file.handle.kind !== 'file') return;
-
-    try {
-      const writable = await file.handle.createWritable();
-      await writable.write(newContent);
-      setContent(newContent);
-      toast({
-        title: "File saved",
-        description: "Changes have been saved successfully",
-      });
-    } catch (err) {
-      console.error('Failed to save:', err);
-      toast({
-        title: "Save failed",
-        description: "Could not save changes to file",
-        variant: "destructive",
-      });
-    }
-  };
-
   if (!file) {
     return (
       <div className="flex items-center justify-center h-full bg-white text-muted-foreground">
@@ -113,7 +90,6 @@ const FileViewer: React.FC<FileViewerProps> = ({
       <MarkdownEditor
         key={file.path}
         initialContent={content || ''}
-        onSave={handleSave}
         fileHandle={file.handle?.kind === 'file' ? file.handle : undefined}
         fileName={file.name}
         searchQuery={searchQuery}

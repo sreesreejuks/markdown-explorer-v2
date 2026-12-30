@@ -1,5 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
+import { isEmbeddedRasterImage, safeMarkdownLink } from '@/utils/markdownSecurity';
+import { writeLocalFile } from '@/utils/saveFile';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
@@ -24,7 +26,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 interface MarkdownEditorProps {
   initialContent?: string;
-  onSave?: (content: string) => void;
   fileHandle?: FileSystemFileHandle;
   fileName?: string;
   searchQuery?: string;
@@ -143,12 +144,11 @@ const TableDialog: React.FC<TableDialogProps> = ({ onInsert }) => {
 
 const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   initialContent = '',
-  onSave,
   fileHandle: initialFileHandle,
   fileName: initialFileName = 'untitled.md',
   searchQuery = '',
   searchMatchIndex = 0,
-}): JSX.Element => {
+}): React.JSX.Element => {
   const [content, setContent] = useState(initialContent);
   const [viewMode, setViewMode] = useState<'split' | 'preview' | 'edit'>('preview');
   const [fileName, setFileName] = useState(initialFileName);
@@ -199,10 +199,6 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
 
-          if (onSave) {
-            onSave(content);
-          }
-
           setIsEdited(false);
           toast({
             title: "Success",
@@ -214,13 +210,7 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       }
 
       if (handle) {
-        const writable = await handle.createWritable();
-        await writable.write(content);
-        await writable.close();
-
-        if (onSave) {
-          onSave(content);
-        }
+        await writeLocalFile(handle, content);
 
         setIsEdited(false);
         toast({
@@ -230,6 +220,7 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
         });
       }
     } catch (err) {
+      if ((err as Error).name === 'AbortError') return;
       console.error('Failed to save file:', err);
       toast({
         title: "Error",
@@ -326,7 +317,7 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       if (item.type.startsWith('image/')) {
         e.preventDefault();
         const file = item.getAsFile();
-        if (!file) continue;
+        if (!file || !/^image\/(png|jpeg|gif|webp|avif|bmp)$/i.test(file.type)) continue;
 
         try {
           // Convert image to base64
@@ -365,6 +356,10 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !textareaRef.current) return;
+    if (!/^image\/(png|jpeg|gif|webp|avif|bmp)$/i.test(file.type)) {
+      toast({ title: "Unsupported image", description: "Use a PNG, JPEG, GIF, WebP, AVIF or BMP image.", variant: "destructive" });
+      return;
+    }
 
     try {
       const reader = new FileReader();
@@ -786,8 +781,13 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
             <div ref={previewRef} className="prose prose-slate max-w-none dark:prose-invert">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
+                skipHtml
+                urlTransform={(url, key) => key === "src" && isEmbeddedRasterImage(url) ? url : defaultUrlTransform(url)}
                 components={{
                   code: CodeBlock,
+                  img: ({ src, alt }) => isEmbeddedRasterImage(src)
+                    ? <img src={src} alt={alt || ""} />
+                    : <span className="text-sm text-muted-foreground" title="External and relative images are blocked to protect your privacy">[Image blocked: {alt || "external image"}]</span>,
                   table: ({ children }) => (
                     <table className="border-collapse border border-gray-300 my-4 text-sm w-full">
                       {children}
@@ -926,7 +926,8 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                           onClick={(e) => {
                             e.preventDefault();
                             const targetId = href.slice(1); // Remove the # symbol
-                            const text = decodeURIComponent(targetId);
+                            let text: string;
+                            try { text = decodeURIComponent(targetId); } catch { return; }
                             // Generate ID in the same way as headers
                             const processedId = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
                             const element = document.getElementById(processedId);
@@ -940,11 +941,13 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                         </a>
                       );
                     }
-                    // For external links
+                    const safeHref = safeMarkdownLink(href);
+                    if (!safeHref) return <span title="Unsupported link">{children}</span>;
                     return (
                       <a
-                        href={href}
+                        href={safeHref}
                         className="text-primary hover:text-primary/80 underline"
+                        referrerPolicy="no-referrer"
                         target="_blank"
                         rel="noopener noreferrer"
                       >

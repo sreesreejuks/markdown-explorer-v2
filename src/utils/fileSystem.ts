@@ -229,7 +229,6 @@ export async function pickFolder(): Promise<FileEntry[] | { entries: FileEntry[]
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    // @ts-expect-error - webkitdirectory is a non-standard attribute but widely supported
     input.webkitdirectory = true;
 
     input.onchange = () => {
