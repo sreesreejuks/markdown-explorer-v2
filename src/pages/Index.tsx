@@ -1,5 +1,6 @@
 
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { indexMarkdownFiles, resolveLocalMarkdownLink } from '@/utils/markdownLinks';
 import { openPublicGitHubRepository, type GitHubWorkspace } from '@/providers/publicGitHub';
 import { FileEntry, pickFile, pickFolderWithAccess } from '@/utils/fileSystem';
 import FileExplorer from '@/components/FileExplorer';
@@ -12,6 +13,7 @@ import '../styles/markdown.css'; // We'll create this for markdown styling
 const Index = () => {
   const [rootDir, setRootDir] = useState<{ name: string, handle?: FileSystemDirectoryHandle } | null>(null);
   const [files, setFiles] = useState<FileEntry[]>([]);
+  const markdownFiles = useMemo(() => indexMarkdownFiles(files), [files]);
   const [selectedFile, setSelectedFile] = useState<FileEntry | null>(null);
   const [isExplorerVisible, setIsExplorerVisible] = useState<boolean>(true);
   const [isSearchVisible, setIsSearchVisible] = useState(false);
@@ -20,7 +22,7 @@ const Index = () => {
   const { toast } = useToast();
   const [github, setGitHub] = useState<GitHubWorkspace | null>(null);
   const [openingGitHub, setOpeningGitHub] = useState(false);
-  const [fragment, setFragment] = useState<string | undefined>();
+  const [fragment, setFragment] = useState<{ value: string } | undefined>();
   const remoteController = useRef<AbortController | null>(null);
 
   const closeGitHub = () => {
@@ -134,6 +136,7 @@ const Index = () => {
 
   const selectSearchResult = (file: FileEntry, line: number, matchIndex: number) => {
     setSelectedFile(file);
+    setFragment(undefined);
     setSearchTarget({ path: file.path, line, matchIndex });
   };
 
@@ -198,9 +201,15 @@ const Index = () => {
             key={`${github?.commit ?? 'local'}:${selectedFile?.path ?? 'no-file'}`}
             file={selectedFile}
             fragment={fragment}
-            resolveLink={github && selectedFile ? href => {
-              const target = github.resolveLink(selectedFile.path, href);
-              return target ? () => { setSelectedFile(target.file); setFragment(target.fragment); } : undefined;
+            resolveLink={selectedFile ? href => {
+              const target = github
+                ? github.resolveLink(selectedFile.path, href)
+                : rootDir ? resolveLocalMarkdownLink(markdownFiles, selectedFile.path, href, rootDir.handle ? '' : rootDir.name) : undefined;
+              return target ? () => {
+                setSelectedFile(target.file);
+                setSearchTarget(null);
+                setFragment(target.fragment ? { value: target.fragment } : undefined);
+              } : undefined;
             } : undefined}
             searchQuery={searchQuery}
             searchLine={isSearchTargetSelected ? searchTarget.line : undefined}
