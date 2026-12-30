@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.6](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.2.5...v1.2.6) (2026-12-30)
+
+### What's Changed
+* chore(deps-dev): migrate ESLint to v10 by @sreesreejuks in https://github.com/sreesreejuks/markdown-explorer-v2/pull/57
+* chore(deps-dev): migrate Vite 8 with compatible React SWC plugin by @sreesreejuks in https://github.com/sreesreejuks/markdown-explorer-v2/pull/58
+
+
+**Full Changelog**: https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.2.5...v1.2.6
+
 ## [1.2.5](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.2.4...v1.2.5) (2026-12-30)
 
 ### What's Changed
