@@ -19,9 +19,9 @@ Created by Lovable and Sreeju
 
 ## Local Development
 
-### Prerequisitesd
+### Prerequisites
 
-- Node.js 22+
+- Node.js 22.13 or later in the 22.x LTS series (or Node.js 24+)
 - npm (the committed lockfile is the source of truth)
 
 ### Running the application
