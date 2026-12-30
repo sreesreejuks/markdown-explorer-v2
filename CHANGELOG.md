@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.2](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.2.1...v1.2.2) (2026-12-30)
+
+### Bug Fixes
+
+* remediate production dependency vulnerabilities ([f00eebd](https://github.com/sreesreejuks/markdown-explorer-v2/commit/f00eebd270b3a206a44a3a61c678471c39092bd9))
+
 ## [1.2.1](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.2.0...v1.2.1) (2026-12-30)
 
 ### Bug Fixes
