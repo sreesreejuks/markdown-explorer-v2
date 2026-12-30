@@ -1,5 +1,7 @@
 import type { FileEntry } from '../utils/fileSystem';
 import type { DocumentWorkspace } from './types';
+import { resolveRelativePath, validPath } from '../utils/markdownLinks.ts';
+export { resolveRelativePath } from '../utils/markdownLinks.ts';
 
 const API_ORIGIN = 'https://api.github.com';
 const MAX_FILE_BYTES = 1024 * 1024;
@@ -37,10 +39,6 @@ export function parseRepositoryUrl(input: string): RepoLocation {
   return { owner: match[1], repo };
 }
 
-function validPath(path: string): boolean {
-  return typeof path === 'string' && path.split('/').every(segment => segment && segment !== '.' && segment !== '..' && !segment.includes('\\') && ![...segment].some(char => char.charCodeAt(0) < 32));
-}
-
 export function isImportableMarkdown(entry: GitTreeEntry): boolean {
   // Restrict remote indexing to regular Markdown documents. Symlinks,
   // submodules, .git and hidden files are not document sources.
@@ -50,25 +48,6 @@ export function isImportableMarkdown(entry: GitTreeEntry): boolean {
     && /\.(md|markdown)$/i.test(entry.path)
     && typeof entry.size === 'number' && entry.size >= 0 && entry.size <= MAX_FILE_BYTES
     && isSha(entry.sha);
-}
-
-export function resolveRelativePath(fromPath: string, href: string): { path: string; fragment?: string } | undefined {
-  if (!href || href.startsWith('#') || href.startsWith('//') || /^[a-z][a-z\d+.-]*:/i.test(href) || href.includes('\\') || href.includes('?')) return;
-  const hash = href.indexOf('#');
-  const rawPath = hash < 0 ? href : href.slice(0, hash);
-  const fragment = hash < 0 ? undefined : href.slice(hash + 1);
-  const parts = rawPath.startsWith('/') ? [] : fromPath.split('/').slice(0, -1);
-  for (const encoded of rawPath.split('/')) {
-    if (!encoded) continue;
-    let segment: string;
-    try { segment = decodeURIComponent(encoded); } catch { return; }
-    if (segment.includes('/') || segment.includes('\\') || [...segment].some(char => char.charCodeAt(0) < 32)) return;
-    if (segment === '.') continue;
-    if (segment === '..') { if (!parts.length) return; parts.pop(); }
-    else parts.push(segment);
-  }
-  const path = parts.join('/');
-  return validPath(path) ? { path, fragment } : undefined;
 }
 
 async function request<T>(path: string, signal?: AbortSignal): Promise<T> {

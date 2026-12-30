@@ -92,6 +92,12 @@ PR and release checks block high-severity production findings and critical findi
 
 If preparation stops after creating a release branch, start a fresh manual run from current `main` with the same bump. The workflow reuses the incomplete branch only if it has no open PR and no commits unique to that branch; it never force-pushes. Inspect any branch with unique commits or an existing PR before proceeding. Do not disable commit verification. If `main` advances, regenerate the release notes against the reviewed changes before merging. A failed publication can be retried from the same Actions run; an existing tag pointing elsewhere is not moved.
 
+## Markdown navigation
+
+Table-of-contents links such as `[Introduction](#introduction)` jump to headings in the active preview. Headings use GitHub-compatible anchor IDs, including formatted and duplicate headings; common older anchors are accepted when unambiguous.
+
+Relative Markdown links such as `[Guide](../docs/guide.md#setup)` open documents already present in the selected local folder or public GitHub snapshot. The app does not follow links outside that selection or request additional file permissions. External HTTP(S) links still open in a separate tab; raw HTML and external images remain blocked.
+
 ## Browser Compatibility
 
 This application uses the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_Access_API) which is currently supported in:

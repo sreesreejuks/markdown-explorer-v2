@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import { isEmbeddedRasterImage, safeMarkdownLink } from '@/utils/markdownSecurity';
+import { rehypeMarkdownAnchors, scrollToMarkdownHeading } from '@/utils/markdownAnchors';
 import { writeLocalFile } from '@/utils/saveFile';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -27,7 +28,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 interface MarkdownEditorProps {
   initialContent?: string;
   readOnly?: boolean;
-  fragment?: string;
+  fragment?: { value: string };
   resolveLink?: (href: string) => (() => void) | undefined;
   fileHandle?: FileSystemFileHandle;
   fileName?: string;
@@ -170,11 +171,7 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   }, [content, searchMatchIndex, searchQuery, viewMode]);
 
   useEffect(() => {
-    if (!fragment || !previewRef.current) return;
-    try {
-      const id = decodeURIComponent(fragment).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-      document.getElementById(id)?.scrollIntoView({ block: "start" });
-    } catch { /* Invalid fragment. */ }
+    if (fragment) scrollToMarkdownHeading(previewRef.current, fragment.value);
   }, [fragment, content, viewMode]);
 
   const handleContentChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -794,6 +791,7 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
             <div ref={previewRef} className="prose prose-slate max-w-none dark:prose-invert">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
+                rehypePlugins={[rehypeMarkdownAnchors]}
                 skipHtml
                 urlTransform={(url, key) => key === "src" && isEmbeddedRasterImage(url) ? url : defaultUrlTransform(url)}
                 components={{
@@ -831,79 +829,61 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                       {children}
                     </td>
                   ),
-                  h1: ({ children, ...props }) => {
-                    const text = Array.isArray(children) ? children.join('') : String(children);
-                    const id = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                  h1: ({ children, id }) => {
                     return (
                       <h1
                         id={id}
                         className="scroll-mt-20 text-3xl font-bold text-gray-900 border-b border-gray-200 pb-4 mb-6 mt-8 first:mt-2"
-                        {...props}
                       >
                         {children}
                       </h1>
                     );
                   },
-                  h2: ({ children, ...props }) => {
-                    const text = Array.isArray(children) ? children.join('') : String(children);
-                    const id = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                  h2: ({ children, id }) => {
                     return (
                       <h2
                         id={id}
                         className="scroll-mt-20 text-2xl font-semibold text-gray-800 mt-8 mb-4"
-                        {...props}
                       >
                         {children}
                       </h2>
                     );
                   },
-                  h3: ({ children, ...props }) => {
-                    const text = Array.isArray(children) ? children.join('') : String(children);
-                    const id = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                  h3: ({ children, id }) => {
                     return (
                       <h3
                         id={id}
                         className="scroll-mt-20 text-xl font-medium text-gray-800 mt-6 mb-3"
-                        {...props}
                       >
                         {children}
                       </h3>
                     );
                   },
-                  h4: ({ children, ...props }) => {
-                    const text = Array.isArray(children) ? children.join('') : String(children);
-                    const id = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                  h4: ({ children, id }) => {
                     return (
                       <h4
                         id={id}
                         className="scroll-mt-20 text-lg font-medium text-gray-700 mt-6 mb-3"
-                        {...props}
                       >
                         {children}
                       </h4>
                     );
                   },
-                  h5: ({ children, ...props }) => {
-                    const text = Array.isArray(children) ? children.join('') : String(children);
-                    const id = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                  h5: ({ children, id }) => {
                     return (
                       <h5
                         id={id}
                         className="scroll-mt-20 text-base font-medium text-gray-700 mt-4 mb-2"
-                        {...props}
                       >
                         {children}
                       </h5>
                     );
                   },
-                  h6: ({ children, ...props }) => {
-                    const text = Array.isArray(children) ? children.join('') : String(children);
-                    const id = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                  h6: ({ children, id }) => {
                     return (
                       <h6
                         id={id}
                         className="scroll-mt-20 text-sm font-medium text-gray-600 mt-4 mb-2"
-                        {...props}
                       >
                         {children}
                       </h6>
@@ -938,15 +918,8 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                           className="text-primary hover:text-primary/80 underline"
                           onClick={(e) => {
                             e.preventDefault();
-                            const targetId = href.slice(1); // Remove the # symbol
-                            let text: string;
-                            try { text = decodeURIComponent(targetId); } catch { return; }
-                            // Generate ID in the same way as headers
-                            const processedId = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-                            const element = document.getElementById(processedId);
-
-                            if (element) {
-                              element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            if (!scrollToMarkdownHeading(previewRef.current, href.slice(1))) {
+                              toast({ title: "Section not found", description: "The link does not match a unique heading in this document." });
                             }
                           }}
                         >

@@ -6,7 +6,7 @@ import MarkdownEditor from './MarkdownEditor';
 interface FileViewerProps {
   file: FileEntry | null;
   searchQuery?: string;
-  fragment?: string;
+  fragment?: { value: string };
   resolveLink?: (href: string) => (() => void) | undefined;
   searchLine?: number;
   searchMatchIndex?: number;
