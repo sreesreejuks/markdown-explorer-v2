@@ -119,6 +119,7 @@ It is not supported in Firefox or Safari as of the time of writing.
 - Markdown HTML is ignored, external images are blocked by default, and unsafe links are disabled. Embedded raster images are supported.
 - Vercel and Docker production responses include security headers, including a restrictive Content Security Policy.
 - The Docker container serves static files only
+- The scoped `@tailwindcss/typography` override uses a patched version of `postcss-selector-parser` (6.1.6). Remove the override after upstream typography releases a compatible patched dependency; rerun the audit and build before removal.
 
 ## Open a public GitHub repository
 
