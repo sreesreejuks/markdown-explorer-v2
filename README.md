@@ -100,6 +100,8 @@ Relative Markdown links such as `[Guide](../docs/guide.md#setup)` open documents
 
 ## Browser Compatibility
 
+The production bundle preserves the Vite 7 browser targets (Chrome/Edge 107, Firefox 104, Safari 16) when built with Vite 8. The browser must also support the applicable file-access APIs; a folder-upload fallback is available where direct filesystem access is unsupported.
+
 This application uses the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_Access_API) which is currently supported in:
 
 - Chrome 86+
