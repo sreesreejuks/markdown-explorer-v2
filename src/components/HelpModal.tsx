@@ -35,6 +35,10 @@ const HelpModal = () => {
           </div>
           
           <div>
+            <h3 className="font-medium mb-1">Public GitHub</h3>
+            <p className="text-sm text-muted-foreground">Use GitHub to open a public repository URL and optional branch or tag. Browse Markdown documents read-only; local folder search remains available. No login required.</p>
+          </div>
+          <div>
             <h3 className="font-medium mb-1">Viewing Files</h3>
             <p className="text-sm text-muted-foreground">
               Click on any file in the explorer to view its contents. For Markdown files, you can toggle between the source code and rendered preview.
