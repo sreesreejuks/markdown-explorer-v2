@@ -22,14 +22,14 @@ Created by Lovable and Sreeju
 ### Prerequisitesd
 
 - Node.js 22+
-- npm or yarn
+- npm (the committed lockfile is the source of truth)
 
 ### Running the application
 
 1. Clone the repository
 2. Install dependencies
 ```bash
-npm install
+npm ci
 ```
 3. Start the development server
 ```bash
@@ -76,31 +76,21 @@ docker-compose down
 
 ## Releases
 
-Releases are created automatically from `main` by [semantic-release](https://github.com/semantic-release/semantic-release).
+Releases use a native GitHub Actions workflow with a reviewed version-bump PR. The app is private on npm and is never published to that registry.
 
-Each run:
+1. Merge feature and fix PRs into `main`; Vercel continues deploying verified merge commits.
+2. In **Actions → Release → Run workflow**, select the `main` branch and choose the next version increment.
+3. The workflow validates the project, generates GitHub release notes, and creates a signed commit on a new `release/vX.Y.Z` branch containing only `package.json`, `package-lock.json` and `CHANGELOG.md`. It opens a release PR without writing to `main`.
+4. Review the release PR, approve its workflows if GitHub requests approval, and wait for checks and the Vercel preview. Merge using GitHub's verified merge commit.
+5. On that merge, the workflow validates the project again and creates the tag and GitHub Release for that exact verified commit. Ordinary merges do not publish another release until a release PR is merged.
 
-1. Determines the next version from Conventional Commits since the last git tag
-2. Writes release notes to `CHANGELOG.md` and a GitHub Release
-3. Bumps `package.json` (the app is `private` and is **not** published to npm)
+Choose `patch` for fixes, `minor` for backwards-compatible features and `major` for breaking changes. Use normal Conventional Commit prefixes in feature PRs. Versions, tags and historical release notes are preserved.
 
-Use these commit prefixes on `main`:
+**One-time setup:** A repository administrator must enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. The workflow uses only the short-lived built-in token, with write permissions limited to the preparation and publication jobs. It does not approve or merge PRs. No personal access token or signing key is required. GitHub must actually verify the API-created commit; otherwise preparation fails closed.
 
-| Prefix | Version bump |
-| --- | --- |
-| `feat:` | minor (`0.1.0` → `0.2.0`) |
-| `fix:`, `perf:`, `refactor:` | patch (`0.1.0` → `0.1.1`) |
-| `feat!:` or a `BREAKING CHANGE:` footer | major (`0.1.0` → `1.0.0`) |
+PR and release checks block high-severity production findings and critical findings across all npm dependencies. Other audit severities remain visible and should be reviewed.
 
-`chore:`, `docs:`, `test:`, `ci:`, and `build:` do not cut a release on their own. Commits without a Conventional prefix (for example `Add folder search`) are treated as a patch.
-
-To preview the next version and notes without publishing:
-
-```bash
-npm run release:dry-run
-```
-
-The same dry run is available as a manual **Release** workflow in GitHub Actions.
+If preparation stops after creating a release branch, inspect that branch and the failed run; do not overwrite it or disable commit verification. If `main` advances, regenerate the release notes against the reviewed changes before merging. A failed publication can be retried from the same Actions run; an existing tag pointing elsewhere is not moved.
 
 ## Browser Compatibility
 
