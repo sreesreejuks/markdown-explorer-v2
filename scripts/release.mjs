@@ -129,15 +129,30 @@ export function prepareRelease({ api = githubApi, repo, sha, bump, files, date }
     throw new Error('Current version must have a published GitHub release before preparing the next one');
   }
   if (getTag(api, repo, tag) || getRelease(api, repo, tag)) throw new Error('Next version already exists');
-  // Fail rather than overwriting any existing release branch.
-  if (api('GET', apiPath(repo, `git/ref/heads/${branch}`), undefined, { optional: true })) {
-    throw new Error(`Release branch ${branch} already exists; inspect it before retrying`);
+  // Reuse an incomplete branch only if no PR is open and it has no unique commits.
+  let ref = api('GET', apiPath(repo, `git/ref/heads/${branch}`), undefined, { optional: true });
+  if (ref) {
+    const open = api('GET', apiPath(repo, `pulls?state=open&head=${encodeURIComponent(repo.split('/')[0] + ':' + branch)}`));
+    if (!Array.isArray(open) || open.length) throw new Error(`Release branch ${branch} has an open PR; review it instead`);
+    if (ref.object?.type !== 'commit' || !SHA_RE.test(ref.object.sha)) throw new Error('Invalid existing release branch');
+    if (ref.object.sha !== sha) {
+      const comparison = api('GET', apiPath(repo, `compare/${ref.object.sha}...${sha}`));
+      if (comparison.status !== 'ahead' || comparison.behind_by !== 0) {
+        throw new Error(`Release branch ${branch} has unique commits; inspect it before retrying`);
+      }
+      // Fast-forward only; GitHub refuses if the branch diverges concurrently.
+      ref = api('PATCH', apiPath(repo, `git/refs/heads/${branch}`), { sha, force: false });
+    }
   }
   const generated = api('POST', apiPath(repo, 'releases/generate-notes'), {
     tag_name: tag, previous_tag_name: `v${old}`, target_commitish: sha,
   });
   const planned = releaseFiles(files, repo, bump, generated.body, date);
-  api('POST', apiPath(repo, 'git/refs'), { ref: `refs/heads/${branch}`, sha });
+  if (!ref) ref = api('POST', apiPath(repo, 'git/refs'), { ref: `refs/heads/${branch}`, sha });
+  if (ref.ref !== `refs/heads/${branch}` || ref.object?.type !== 'commit'
+      || ref.object?.sha !== sha || typeof ref.node_id !== 'string' || !ref.node_id) {
+    throw new Error('GitHub returned an unexpected release branch reference');
+  }
 
   const mutation = `mutation($input: CreateCommitOnBranchInput!) {
     createCommitOnBranch(input: $input) { commit { oid } }
@@ -145,7 +160,7 @@ export function prepareRelease({ api = githubApi, repo, sha, bump, files, date }
   const result = api('POST', 'graphql', {
     query: mutation,
     variables: { input: {
-      branch: { repositoryNameWithOwner: repo, refName: `refs/heads/${branch}` },
+      branch: { id: ref.node_id },
       expectedHeadOid: sha,
       message: { headline: `chore(release): ${tag}` },
       fileChanges: {
