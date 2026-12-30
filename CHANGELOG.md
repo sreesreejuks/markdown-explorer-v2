@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.5](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.2.4...v1.2.5) (2026-12-30)
+
+### What's Changed
+* fix(markdown): repair table-of-contents and relative document navigation by @sreesreejuks in https://github.com/sreesreejuks/markdown-explorer-v2/pull/55
+
+
+**Full Changelog**: https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.2.4...v1.2.5
+
 ## [1.2.4](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.2.3...v1.2.4) (2026-12-30)
 
 ### What's Changed
