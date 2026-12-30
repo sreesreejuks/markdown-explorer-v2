@@ -90,7 +90,7 @@ Choose `patch` for fixes, `minor` for backwards-compatible features and `major` 
 
 PR and release checks block high-severity production findings and critical findings across all npm dependencies. Other audit severities remain visible and should be reviewed.
 
-If preparation stops after creating a release branch, inspect that branch and the failed run; do not overwrite it or disable commit verification. If `main` advances, regenerate the release notes against the reviewed changes before merging. A failed publication can be retried from the same Actions run; an existing tag pointing elsewhere is not moved.
+If preparation stops after creating a release branch, start a fresh manual run from current `main` with the same bump. The workflow reuses the incomplete branch only if it has no open PR and no commits unique to that branch; it never force-pushes. Inspect any branch with unique commits or an existing PR before proceeding. Do not disable commit verification. If `main` advances, regenerate the release notes against the reviewed changes before merging. A failed publication can be retried from the same Actions run; an existing tag pointing elsewhere is not moved.
 
 ## Browser Compatibility
 

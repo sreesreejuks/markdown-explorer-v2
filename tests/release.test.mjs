@@ -7,6 +7,9 @@ import {
 const repo = 'example/markdown-explorer';
 const sha = 'a'.repeat(40);
 const newSha = 'b'.repeat(40);
+const oldSha = 'c'.repeat(40);
+const refId = 'REF_example_release';
+const releaseRef = (head) => ({ ref: 'refs/heads/release/v1.2.4', node_id: refId, object: { sha: head, type: 'commit' } });
 const date = '2026-12-30';
 const original = {
   'package.json': JSON.stringify({ name: 'app', private: true, version: '1.2.3', dependencies: { react: '^19.0.0' } }),
@@ -17,16 +20,19 @@ const generated = '## What changed\n\n- Fix rendering';
 const planned = releaseFiles(original, repo, 'patch', generated, date);
 const prefix = 'repos/' + repo + '/';
 
-function prepApi({ verified = true, stale = false, existingBranch = false } = {}) {
+function prepApi({ verified = true, stale = false, existingBranch = null, openPr = false, diverged = false } = {}) {
   const calls = [];
   const api = (method, path, body) => {
     calls.push({ method, path, body });
     if (path === prefix + 'git/ref/heads/main') return { object: { sha: stale ? newSha : sha } };
     if (path === prefix + 'releases/tags/v1.2.3') return { tag_name: 'v1.2.3', draft: false };
     if (path === prefix + 'git/ref/tags/v1.2.4' || path === prefix + 'releases/tags/v1.2.4') return null;
-    if (path === prefix + 'git/ref/heads/release/v1.2.4') return existingBranch ? { object: { sha } } : null;
+    if (path === prefix + 'git/ref/heads/release/v1.2.4') return existingBranch ? releaseRef(existingBranch) : null;
+    if (path === prefix + 'pulls?state=open&head=example%3Arelease%2Fv1.2.4') return openPr ? [{ number: 2 }] : [];
+    if (path === prefix + 'compare/' + oldSha + '...' + sha) return { status: diverged ? 'diverged' : 'ahead', behind_by: diverged ? 1 : 0 };
+    if (path === prefix + 'git/refs/heads/release/v1.2.4' && method === 'PATCH') return releaseRef(sha);
     if (path === prefix + 'releases/generate-notes') return { body: generated };
-    if (path === prefix + 'git/refs') return {};
+    if (path === prefix + 'git/refs') return releaseRef(sha);
     if (path === 'graphql') return { data: { createCommitOnBranch: { commit: { oid: newSha } } } };
     if (path === prefix + 'commits/' + newSha) return { commit: { verification: { verified } } };
     if (path === prefix + 'pulls') return { html_url: 'https://github.com/example/markdown-explorer/pull/1' };
@@ -88,19 +94,34 @@ test('preparation targets only a separate branch and exactly three files', () =>
   const create = calls.find((c) => c.method === 'POST' && c.path.endsWith('/git/refs'));
   assert.equal(create.body.ref, 'refs/heads/release/v1.2.4');
   const commit = calls.find((c) => c.path === 'graphql').body.variables.input;
-  assert.equal(commit.branch.refName, 'refs/heads/release/v1.2.4');
+  assert.deepEqual(commit.branch, { id: refId });
   assert.equal(commit.expectedHeadOid, sha);
   assert.deepEqual(commit.fileChanges.additions.map((f) => f.path), ['package.json', 'package-lock.json', 'CHANGELOG.md']);
   assert.equal(calls.find((c) => c.path === prefix + 'pulls').body.base, 'main');
   assert.ok(calls.every((c) => c.method !== 'PATCH'));
 });
 
-test('preparation refuses unsigned commits, stale main and existing branches', () => {
-  for (const options of [{ verified: false }, { stale: true }, { existingBranch: true }]) {
+test('preparation refuses unsigned commits, stale main, open release PRs and diverged branches', () => {
+  for (const options of [{ verified: false }, { stale: true }, { existingBranch: sha, openPr: true }, { existingBranch: oldSha, diverged: true }]) {
     const { api, calls } = prepApi(options);
     assert.throws(() => prepareRelease({ api, repo, sha, bump: 'patch', files: original, date }));
     assert.equal(calls.some((c) => c.path === prefix + 'pulls'), false);
+    assert.equal(calls.some((c) => c.method === 'PATCH'), false);
   }
+});
+
+test('preparation reuses an incomplete branch at main without modifying its ref', () => {
+  const { api, calls } = prepApi({ existingBranch: sha });
+  prepareRelease({ api, repo, sha, bump: 'patch', files: original, date });
+  assert.equal(calls.some((c) => c.path === prefix + 'git/refs' || c.method === 'PATCH'), false);
+  assert.deepEqual(calls.find((c) => c.path === 'graphql').body.variables.input.branch, { id: refId });
+});
+
+test('preparation fast-forwards an incomplete ancestor branch without force', () => {
+  const { api, calls } = prepApi({ existingBranch: oldSha });
+  prepareRelease({ api, repo, sha, bump: 'patch', files: original, date });
+  assert.deepEqual(calls.find((c) => c.method === 'PATCH').body, { sha, force: false });
+  assert.equal(calls.find((c) => c.path === 'graphql').body.variables.input.expectedHeadOid, sha);
 });
 
 test('ordinary merge never publishes a release', () => {
