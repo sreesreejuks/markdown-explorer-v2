@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.1](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.1.0...v1.1.1) (2026-12-30)
+
+### Bug Fixes
+
+* harden browser document handling and production headers ([f011fff](https://github.com/sreesreejuks/markdown-explorer-v2/commit/f011fff30e1ae927eacc90da2c07aa04c491b3d3))
+
 ## [1.1.0](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.0.1...v1.1.0) (2026-10-17)
 
 ### Features
