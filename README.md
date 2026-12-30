@@ -114,5 +114,7 @@ It is not supported in Firefox or Safari as of the time of writing.
 ## Security Notes
 
 - The application only requests read permissions for folders
-- All file operations happen locally in the browser; no data is sent to any server
+- Local file reads, edits and search stay in the browser; nothing is uploaded to an application backend.
+- Markdown HTML is ignored, external images are blocked by default, and unsafe links are disabled. Embedded raster images are supported.
+- Vercel and Docker production responses include security headers, including a restrictive Content Security Policy.
 - The Docker container serves static files only

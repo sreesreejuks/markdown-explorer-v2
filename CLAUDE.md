@@ -117,8 +117,8 @@ Serves static files over **HTTP**. FSA unavailable; fallback pickers still work.
 
 1. **Misleading "Upload files" dialog** — Chrome wording for `webkitdirectory` fallback, not a server upload
 2. **False "unsupported browser"** — Usually insecure context (HTTP), not browser choice
-3. **MarkdownEditor save** — Must receive `fileHandle` from `FileViewer` for in-place save when FSA is active
-4. **`index.html` gptengineer script** — Present for Lovable; leave unless user requests removal
+3. **MarkdownEditor save** — Receives `fileHandle` from `FileViewer`; only the editor writes the chosen target using `writeLocalFile`.
+4. **Third-party scripts** — Do not add external runtime scripts to the production app.
 5. **No npm in some CI/sandbox shells** — verify locally when possible
 
 ## UI notes
