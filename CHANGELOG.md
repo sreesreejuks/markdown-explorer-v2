@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.4](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.2.3...v1.2.4) (2026-12-30)
+
+### What's Changed
+* ci: replace vulnerable release tooling with reviewed native releases by @sreesreejuks in https://github.com/sreesreejuks/markdown-explorer-v2/pull/52
+* fix(ci): repair release branch targeting and safe retry by @sreesreejuks in https://github.com/sreesreejuks/markdown-explorer-v2/pull/53
+
+
+**Full Changelog**: https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.2.3...v1.2.4
+
 ## [1.2.3](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.2.2...v1.2.3) (2026-12-30)
 
 ### Bug Fixes
