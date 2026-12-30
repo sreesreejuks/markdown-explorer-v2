@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.0](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.1.1...v1.2.0) (2026-12-30)
+
+### Features
+
+* browse public GitHub repositories read-only ([5645d7c](https://github.com/sreesreejuks/markdown-explorer-v2/commit/5645d7c182c0d9d760fd1cdf6712efa7a98f66de))
+
 ## [1.1.1](https://github.com/sreesreejuks/markdown-explorer-v2/compare/v1.1.0...v1.1.1) (2026-12-30)
 
 ### Bug Fixes
